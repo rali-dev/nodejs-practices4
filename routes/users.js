@@ -1,17 +1,18 @@
 const express = require('express');
 const router = express.Router();
 const {body, validationResult} = require('express-validator');
-let users = require('../users');
-
-router.get('/', (req, res) =>{
+const User = require('../models/user');
+    
+router.get('/', async(req, res) =>{
+  const users = await User.find();
   res.json({
     data: users, 
     message: 'ok'
   });
 });
 
-router.get('/:id', (req, res)=>{
-   const user = users.find(u => u.id === parseInt(req.params.id));
+router.get('/:id', async(req, res)=>{
+   const user = await User.findById(req.params.id);
     if(!user) return res.status(404).json({
       data: null,
       message: 'The user with the given ID was not found.'
@@ -26,15 +27,22 @@ router.post('/', [
     body('email', 'Invalid email').isEmail(),
     body('first_name', 'First name is required').notEmpty().isLength({min: 2}),
     body('last_name', 'Last name is required').notEmpty().isLength({min: 2}),
- ],(req, res)=>{
+ ],async(req, res)=>{
   // return console.log(req.body);
   const errors = validationResult(req);
   if(!errors.isEmpty()){
     return res.status(400).json({errors: errors.array(), message: 'Invalid data'});
   }
-  users.push({id: users.length + 1, ...req.body});
+
+  let newUser = new User({
+    first_name: req.body.first_name,
+    last_name: req.body.last_name,
+    email: req.body.email
+  });
+
+  newUser = await newUser.save();
   res.json({
-    data: users, 
+    data: newUser,
     message: 'ok'
   });
 });  
@@ -43,38 +51,36 @@ router.put('/:id', [
     body('email', 'Invalid email').isEmail(),
     body('first_name', 'First name is required').notEmpty().isLength({min: 2}),
     body('last_name', 'Last name is required').notEmpty().isLength({min: 2}),
- ],(req, res)=>{
+ ],async(req, res)=>{
   const errors = validationResult(req);
   if(!errors.isEmpty()){
     return res.status(400).json({errors: errors.array(), message: 'Invalid data'});
   }
-  const user = users.find(u => u.id === parseInt(req.params.id));
+  const user = await User.findByIdAndUpdate(req.params.id, {
+    first_name: req.body.first_name,
+    last_name: req.body.last_name,
+    email: req.body.email
+  }, {new: true});
   if(!user) return res.status(404).json({
     data: null,
     message: 'The user with the given ID was not found.'
-  })
-  users = users.map(user => {
-    if(user.id === parseInt(req.params.id)){
-      return {...user, ...req.body}
-    }
-    return user;
-  })
+  });
+
   res.json({
-    data: users, 
+    data: user, 
     message: 'ok'
   });
 });
 
-router.delete('/:id', (req,res)=>{
-   const user = users.find(u => u.id === parseInt(req.params.id));
+router.delete('/:id', async(req,res)=>{
+   const user = await User.findByIdAndDelete(req.params.id);
    if(!user) return res.status(404).json({
       data: null,
       message: 'The user with the given ID was not found.'
    });
-   const index = users.indexOf(user);
-   users.splice(index, 1);
+
    res.json({
-      data: users, 
+      data: user, 
       message: 'ok'
    });
 });

@@ -3,8 +3,13 @@ const app = express();
 const helmet = require('helmet');
 const morgan = require('morgan');
 const config = require('config');
+const mongoose = require('mongoose');
 const userRouter = require('./routes/users');
 const homeRouter = require('./routes/home');
+
+mongoose.connect('mongodb://localhost:27017/helloexpress')
+  .then(() => console.log('Connected to MongoDB...'))
+  .catch(err => console.error('Could not connect to MongoDB...', err));
 
 const debug = require('debug')('app:main');
 const dbdebug = require('debug')('app:db');
